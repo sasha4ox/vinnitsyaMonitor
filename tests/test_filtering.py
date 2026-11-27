@@ -233,6 +233,22 @@ def test_channel_promo_and_store_chain_are_not_published(catalog):
     assert alert.should_forward is True
 
 
+def test_supermarket_sale_is_not_published(catalog):
+    varus = evaluate(
+        "У Чорну п’ятницю всі сліди ведуть до знижок. "
+        "VARUS вже додали в каталог найкращі пропозиції! "
+        "Більше приємних для гаманця товарів — у газеті на VARUS.UA. "
+        "Заощаджуйте з акційними товарами з 26.11 до 02.12. "
+        "Вінниця, проспект Коцюбинського 70, ТЦ «ПетроЦентр»",
+        catalog,
+    )
+
+    assert varus.geographically_relevant
+    assert "vinnytsia" in varus.location_ids
+    assert varus.should_forward is False
+    assert any("advert_" in reason for reason in varus.reasons)
+
+
 def test_road_incident_in_the_city_is_not_an_advertisement(catalog):
     decision = evaluate("ДТП на Хмельницькому шосе у Вінниці, об'їзд", catalog)
 

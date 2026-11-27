@@ -58,6 +58,16 @@ global_excluded_patterns:
     regex: 'підписуйтесь\s+на'
   - name: advert_round_the_clock_channel
     regex: 'єдиний.{0,80}канал.{0,160}цілодобово'
+  - name: advert_varus
+    regex: 'varus'
+  - name: advert_black_friday
+    regex: 'чорн\w{0,4}\s+п''ятниц'
+  - name: advert_discount_word
+    regex: '(?<!\w)зниж(?:к|ок|ц)'
+  - name: advert_promo_goods
+    regex: 'акційн\w{0,6}\s+товар'
+  - name: advert_save
+    regex: '(?<!\w)заощадж'
 
 rules:
   - name: Local Alert
