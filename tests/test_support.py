@@ -7,7 +7,7 @@ from vinnytsia_monitor.dedup import DedupCache
 from vinnytsia_monitor.errors import ConfigError, SessionMissingError, SettingsError
 from vinnytsia_monitor.flood import flood_wait_delay
 from vinnytsia_monitor.logging_config import RedactFilter
-from vinnytsia_monitor.notify import TELEGRAM_LIMIT, format_notification
+from vinnytsia_monitor.notify import CAPTION_LIMIT, TELEGRAM_LIMIT, format_notification
 from vinnytsia_monitor.pipeline.normalize import normalize
 from vinnytsia_monitor.session_store import resolve_session
 from vinnytsia_monitor.settings import parse_bool, settings_from_mapping
@@ -57,6 +57,14 @@ def test_notification_stays_within_the_telegram_limit():
 
     with pytest.raises(ValueError):
         format_notification("  ", "@vin_info_ppo")
+
+
+def test_media_caption_stays_within_the_caption_limit():
+    body = format_notification("а" * 5000, "@vin_info_ppo", limit=CAPTION_LIMIT)
+
+    assert len(body) <= CAPTION_LIMIT
+    assert body.endswith("Джерело: @vin_info_ppo")
+    assert "…" in body
 
 
 def test_session_file_wins_over_the_environment(tmp_path):

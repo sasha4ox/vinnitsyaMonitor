@@ -22,6 +22,7 @@ from telethon.errors import (
 )
 from telethon.utils import get_peer_id
 
+from vinnytsia_monitor.albums import AlbumAssembler
 from vinnytsia_monitor.channels import parse_channel_ref
 from vinnytsia_monitor.client_factory import build_client
 from vinnytsia_monitor.config_load import Application, load_application
@@ -29,13 +30,16 @@ from vinnytsia_monitor.dedup import DedupCache
 from vinnytsia_monitor.errors import ConfigError
 from vinnytsia_monitor.flood import flood_wait_delay
 from vinnytsia_monitor.logging_config import configure_logging
-from vinnytsia_monitor.notify import format_notification
+from vinnytsia_monitor.media import post_content
+from vinnytsia_monitor.notify import CAPTION_LIMIT, TELEGRAM_LIMIT, format_notification
 from vinnytsia_monitor.pipeline.engine import evaluate
 from vinnytsia_monitor.pipeline.models import Label
 from vinnytsia_monitor.session_store import resolve_session, save_session
 from vinnytsia_monitor.settings import Settings, load_settings
 
 logger = logging.getLogger("vinnytsia_monitor")
+
+ALBUM_WAIT_SECONDS = 1.0
 
 _DEAD_SESSION = (AuthKeyUnregisteredError, AuthKeyDuplicatedError, SessionRevokedError)
 
@@ -226,71 +230,144 @@ def _install_handler(client, application: Application, settings: Settings, sourc
         by_chat[source.dialog_id] = source
     dedup = DedupCache(application.dedup_cache_size)
 
+    async def on_album(key: tuple, messages: list) -> None:
+        await _handle_messages(
+            key[0],
+            messages,
+            application,
+            settings,
+            by_chat,
+            destination,
+            client,
+        )
+
+    albums = AlbumAssembler(ALBUM_WAIT_SECONDS, on_album)
+
     async def on_message(event) -> None:
         try:
-            await _handle_message(event, application, settings, by_chat, dedup, destination)
+            if dedup.is_duplicate((event.chat_id, event.id)):
+                logger.debug("Duplicate update for chat %s message %s", event.chat_id, event.id)
+                return
+            message = event.message
+            if message.grouped_id:
+                albums.add((event.chat_id, message.grouped_id), message)
+                return
+            await _handle_messages(
+                event.chat_id,
+                [message],
+                application,
+                settings,
+                by_chat,
+                destination,
+                event.client,
+            )
         except Exception:
             logger.exception("Failed to process message %s", getattr(event, "id", "?"))
 
     client.add_event_handler(on_message, events.NewMessage(chats=list(by_chat), incoming=True))
 
 
-async def _handle_message(event, application: Application, settings: Settings, by_chat, dedup: DedupCache, destination) -> None:
-    if dedup.is_duplicate((event.chat_id, event.id)):
-        logger.debug("Duplicate update for chat %s message %s", event.chat_id, event.id)
-        return
-
-    source = by_chat.get(event.chat_id)
-    source_name = source.label if source is not None else str(event.chat_id)
-    text = event.raw_text or ""
+async def _handle_messages(chat_id, messages, application: Application, settings: Settings, by_chat, destination, client) -> None:
+    source = by_chat.get(chat_id)
+    source_name = source.label if source is not None else str(chat_id)
+    text, media = post_content(messages)
+    message_id = messages[0].id
     if not text.strip():
-        logger.info("Skipped message %s in %s: no text", event.id, source_name)
+        logger.info("Skipped message %s in %s: no text", message_id, source_name)
         return
 
     decision = evaluate(text, application.catalog)
     logger.info(
-        "message chat_id=%s message_id=%s label=%s forward=%s locations=%s rules=%s reasons=%s",
-        event.chat_id,
-        event.id,
+        "message chat_id=%s message_id=%s label=%s forward=%s locations=%s rules=%s reasons=%s attachments=%s",
+        chat_id,
+        message_id,
         decision.label.value,
         "yes" if decision.should_forward else "no",
         ",".join(decision.location_ids) or "-",
         ",".join(decision.matched_rules) or "-",
         " | ".join(decision.reasons),
+        len(media),
     )
     if settings.log_message_text and decision.label is not Label.SENSITIVE_OPERATIONAL_DETAILS:
         preview = " ".join(text.split())[:500]
-        logger.info("message text chat_id=%s message_id=%s text=%s", event.chat_id, event.id, preview)
+        logger.info("message text chat_id=%s message_id=%s text=%s", chat_id, message_id, preview)
     if not decision.should_forward:
         return
 
+    caption = format_notification(
+        text,
+        source_name,
+        limit=CAPTION_LIMIT if media else TELEGRAM_LIMIT,
+    )
+    plain = format_notification(text, source_name) if media else None
     published = await _publish(
-        event.client,
+        client,
         destination,
-        format_notification(text, source_name),
+        caption,
         application.flood_wait_max_seconds,
+        media,
+        plain,
     )
     if published:
-        logger.info("Published message %s from %s", event.id, source_name)
+        logger.info(
+            "Published message %s from %s attachments=%s",
+            message_id,
+            source_name,
+            len(media),
+        )
 
 
-async def _publish(client, destination, text: str, flood_max: int) -> bool:
+async def _publish(
+    client,
+    destination,
+    text: str,
+    flood_max: int,
+    media: list | None = None,
+    plain_text: str | None = None,
+) -> bool:
+    if media:
+        file = media[0] if len(media) == 1 else list(media)
+        outcome = await _send(
+            flood_max,
+            lambda: client.send_file(
+                destination,
+                file,
+                caption=text,
+                parse_mode=None,
+                supports_streaming=True,
+            ),
+            "Telegram rejected the media",
+        )
+        if outcome == "ok":
+            return True
+        if outcome != "rejected" or plain_text is None:
+            return False
+        logger.warning("Media was not sent; publishing the text only")
+        text = plain_text
+    return await _send(
+        flood_max,
+        lambda: client.send_message(destination, text, link_preview=False, parse_mode=None),
+        "Telegram rejected the notification",
+    ) == "ok"
+
+
+async def _send(flood_max: int, action, failure: str) -> str:
     retried = False
     while True:
         try:
-            await client.send_message(destination, text, link_preview=False, parse_mode=None)
-            return True
+            await action()
+            return "ok"
         except FloodWaitError as exc:
             delay = flood_wait_delay(exc.seconds, flood_max)
             if delay is None or retried:
                 logger.warning("Skipping publish after FloodWait of %s seconds", exc.seconds)
-                return False
+                return "flood"
             retried = True
             logger.warning("FloodWait for %s seconds before publish", delay)
             await asyncio.sleep(delay)
         except RPCError:
-            logger.exception("Telegram rejected the notification")
-            return False
+            logger.exception("%s", failure)
+            return "rejected"
 
 
 async def _serve(client, stop_event: asyncio.Event) -> None:
