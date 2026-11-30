@@ -249,6 +249,27 @@ def test_supermarket_sale_is_not_published(catalog):
     assert any("advert_" in reason for reason in varus.reasons)
 
 
+def test_peoples_brand_vote_request_is_not_published(catalog):
+    vote = evaluate(
+        "Друзі, сьогодні фінальний день голосування! "
+        "Тож прошу підтримати голосом професіоналів своєї справи — "
+        "Адвокатський центр Жанни Грушко. "
+        "Як голосувати? "
+        "https://top20.ua/vn/brand/279/show.html "
+        "або загугліть «Народний бренд Вінниця голосування». "
+        "Оберіть 10 будь-яких підприємств серед інших номінацій. "
+        "Натисніть на кнопку «завершити голосування».",
+        catalog,
+    )
+    alert = evaluate("Шахед курсом на Вінницю", catalog)
+
+    assert vote.geographically_relevant
+    assert "vinnytsia" in vote.location_ids
+    assert vote.should_forward is False
+    assert any("advert_" in reason for reason in vote.reasons)
+    assert alert.should_forward is True
+
+
 def test_road_incident_in_the_city_is_not_an_advertisement(catalog):
     decision = evaluate("ДТП на Хмельницькому шосе у Вінниці, об'їзд", catalog)
 

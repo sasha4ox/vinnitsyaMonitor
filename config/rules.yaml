@@ -68,6 +68,18 @@ global_excluded_patterns:
     regex: 'акційн\w{0,6}\s+товар'
   - name: advert_save
     regex: '(?<!\w)заощадж'
+  # "Народний бренд" and similar vote-for-a-business posts name Вінниця
+  # only as the contest city.
+  - name: advert_peoples_brand
+    regex: 'народн\w{0,6}\s+бренд'
+  - name: advert_top20
+    regex: 'top20\.ua'
+  - name: advert_support_with_vote
+    regex: 'підтримати\s+голосом'
+  - name: advert_how_to_vote
+    regex: 'як\s+голосувати'
+  - name: advert_finish_voting
+    regex: 'завершити\s+голосування'
 
 rules:
   - name: Local Alert
