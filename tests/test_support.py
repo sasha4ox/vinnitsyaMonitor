@@ -48,22 +48,33 @@ def test_flood_wait_above_the_limit_is_skipped():
     assert flood_wait_delay(-1, 300) is None
 
 
+_SIGNATURE = "Чому не українською?\n@whynotinukrainian"
+
+
+def test_notification_uses_the_channel_signature():
+    body = format_notification("Шахед курсом на Вінницю", _SIGNATURE)
+
+    assert body == "Шахед курсом на Вінницю\n\nЧому не українською?\n@whynotinukrainian"
+    assert "Джерело:" not in body
+    assert format_notification("Шахед курсом на Вінницю", "  \n") == "Шахед курсом на Вінницю"
+
+
 def test_notification_stays_within_the_telegram_limit():
-    body = format_notification("а" * 5000, "@vin_info_ppo")
+    body = format_notification("а" * 5000, _SIGNATURE)
 
     assert len(body) <= TELEGRAM_LIMIT
-    assert body.endswith("Джерело: @vin_info_ppo")
+    assert body.endswith("@whynotinukrainian")
     assert "…" in body
 
     with pytest.raises(ValueError):
-        format_notification("  ", "@vin_info_ppo")
+        format_notification("  ", _SIGNATURE)
 
 
 def test_media_caption_stays_within_the_caption_limit():
-    body = format_notification("а" * 5000, "@vin_info_ppo", limit=CAPTION_LIMIT)
+    body = format_notification("а" * 5000, _SIGNATURE, limit=CAPTION_LIMIT)
 
     assert len(body) <= CAPTION_LIMIT
-    assert body.endswith("Джерело: @vin_info_ppo")
+    assert body.endswith("@whynotinukrainian")
     assert "…" in body
 
 

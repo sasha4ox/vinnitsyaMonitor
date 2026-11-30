@@ -27,6 +27,7 @@ _FILES = {
 class Application:
     source_channels: tuple[str, ...]
     destination_channel: str
+    signature: str
     dedup_cache_size: int
     flood_wait_max_seconds: int
     catalog: Catalog
@@ -50,6 +51,7 @@ def load_application(config_dir: Path) -> Application:
     return Application(
         source_channels=tuple(app_file.telegram.source_channels),
         destination_channel=app_file.telegram.destination_channel,
+        signature=app_file.telegram.signature,
         dedup_cache_size=runtime.dedup_cache_size,
         flood_wait_max_seconds=runtime.flood_wait_max_seconds,
         catalog=catalog,

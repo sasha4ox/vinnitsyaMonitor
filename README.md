@@ -16,7 +16,7 @@ All of these have to be true:
 
 A keyword match cannot override the place filter. If a message is only possibly relevant, it is not posted.
 
-A matching post is copied with its photos and videos. Files from one album stay in one album, and the caption is the post text plus the source line. A media caption is limited to 1,024 characters. A link preview, sticker, or voice note is not copied as a file. If Telegram refuses the file, the text is posted on its own. A post with no text is still skipped.
+A matching post is copied with its photos and videos. Files from one album stay in one album, and the caption is the post text plus the channel signature from `config.yaml`. A media caption is limited to 1,024 characters. A link preview, sticker, or voice note is not copied as a file. If Telegram refuses the file, the text is posted on its own. A post with no text is still skipped.
 
 | Message | Result |
 | --- | --- |

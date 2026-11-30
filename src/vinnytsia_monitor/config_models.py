@@ -14,6 +14,7 @@ class StrictModel(BaseModel):
 class TelegramConfig(StrictModel):
     source_channels: list[str] = Field(min_length=1)
     destination_channel: str = Field(min_length=1)
+    signature: str = ""
 
 
 class RuntimeConfig(StrictModel):

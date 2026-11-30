@@ -3,6 +3,10 @@ telegram:
     - "https://t.me/vin_info_ppo"
     - "https://t.me/vinnytsiarealll"
   destination_channel: "https://t.me/whynotinukrainian"
+  # Appended to every published post. Edit this text to change the signature.
+  signature: |-
+    Чому не українською?
+    @whynotinukrainian
 
 runtime:
   # In-memory duplicate suppression for the current process. Lost on restart,

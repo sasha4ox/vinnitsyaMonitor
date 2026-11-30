@@ -85,6 +85,7 @@ def test_shipped_channels_are_distinct(application):
         "https://t.me/vinnytsiarealll",
     )
     assert application.destination_channel == "https://t.me/whynotinukrainian"
+    assert application.signature == "Чому не українською?\n@whynotinukrainian"
     assert len(application.catalog.locations) == 19
     assert application.catalog.safety
 

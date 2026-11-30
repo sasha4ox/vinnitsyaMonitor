@@ -296,10 +296,10 @@ async def _handle_messages(chat_id, messages, application: Application, settings
 
     caption = format_notification(
         text,
-        source_name,
+        application.signature,
         limit=CAPTION_LIMIT if media else TELEGRAM_LIMIT,
     )
-    plain = format_notification(text, source_name) if media else None
+    plain = format_notification(text, application.signature) if media else None
     published = await _publish(
         client,
         destination,
