@@ -270,6 +270,49 @@ def test_peoples_brand_vote_request_is_not_published(catalog):
     assert alert.should_forward is True
 
 
+def test_beauty_model_and_theatre_ads_are_not_published(catalog):
+    beauty = evaluate(
+        "ВІННИЦЯ ДІВЧАТКА, ПОТРІБНА МОДЕЛЬ 🤍\n\n"
+        "для відпрацювання процедури кератин/ботокс/холодне відновлення ✨\n\n"
+        "💌 усі деталі — в Direct\n\n"
+        "Якщо хочеш красиве та доглянуте волосся — пиши мені 🤍\n\n"
+        "inst: @diana.gloss.hair",
+        catalog,
+    )
+    theatre = evaluate(
+        "Гастролі MODERN THEATRE 🎭\n"
+        "Вистави у постановці всесвітньо відомого режисера Дмитра Рачковського.\n\n"
+        "✨ Неймовірна комедія “Шалений дівич-вечір” та легендарна «Конотопська відьма»\n\n"
+        "📍Де?\n"
+        "Вінниця, ВДПУ ім. М. Коцюбинського\n\n"
+        "🎭 “Шалений дівич-вечір\n"
+        "📅 Коли?\n"
+        "11  грудня, 2026  |18:00|\n"
+        "💰 Вартість квитків від 300 до 500 грн\n"
+        "🎫 Квитки можна придбати в касі або на сайті онлайн :\n"
+        "https://vinnytsia.karabas.com/shalenyy-divych-vechir-124/\n\n"
+        "🎭 «Конотопська відьма»\n"
+        "📅 Коли?\n"
+        "18 грудня, 2026  |18:00|\n"
+        "💰 Вартість квитків від 300 до 600 грн\n"
+        "🎫 Квитки можна придбати в касі або на сайті онлайн:\n"
+        "https://vinnytsia.karabas.com/konotops-ka-vid-ma-546/\n\n"
+        "🎫 Квитки можна придбати в касі або на сайті karabas.com",
+        catalog,
+    )
+    alert = evaluate("Шахед курсом на Вінницю", catalog)
+
+    assert beauty.geographically_relevant
+    assert "vinnytsia" in beauty.location_ids
+    assert beauty.should_forward is False
+    assert any("advert_" in reason for reason in beauty.reasons)
+    assert theatre.geographically_relevant
+    assert "vinnytsia" in theatre.location_ids
+    assert theatre.should_forward is False
+    assert any("advert_" in reason for reason in theatre.reasons)
+    assert alert.should_forward is True
+
+
 def test_road_incident_in_the_city_is_not_an_advertisement(catalog):
     decision = evaluate("ДТП на Хмельницькому шосе у Вінниці, об'їзд", catalog)
 

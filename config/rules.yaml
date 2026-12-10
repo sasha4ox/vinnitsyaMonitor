@@ -80,6 +80,26 @@ global_excluded_patterns:
     regex: 'як\s+голосувати'
   - name: advert_finish_voting
     regex: 'завершити\s+голосування'
+  # Beauty / service model calls and ticketed event posters name Вінниця
+  # only as the city of the offer.
+  - name: advert_needed_model
+    regex: 'потрібн\w{0,4}\s+модель'
+  - name: advert_keratin
+    regex: '(?<!\w)кератин'
+  - name: advert_hair_care
+    regex: 'доглянут\w{0,6}\s+волос'
+  - name: advert_details_in_direct
+    regex: 'детал\w{0,6}.{0,12}direct'
+  - name: advert_instagram_handle
+    regex: '(?<!\w)inst:\s*@'
+  - name: advert_karabas
+    regex: 'karabas\.com'
+  - name: advert_ticket_price
+    regex: 'вартість\s+квитк'
+  - name: advert_buy_tickets
+    regex: 'квитки\s+можна\s+придбати'
+  - name: advert_theatre_tour
+    regex: '(?<!\w)гастрол'
 
 rules:
   - name: Local Alert
